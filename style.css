@@ -1,0 +1,695 @@
+  :root{
+    --bg:#ffffff;
+    --ink:#111;
+    --muted:#9a9a9a;
+    --accent:#e1251b;
+    --edge:14px;          /* page margin around the covers */
+    --gap:10px;           /* space between the covers on the homepage */
+    --zoom:1;             /* no zoom: every tile shows the whole cover */
+    --sat:1.8;            /* colour saturation of the home page covers (1 = original) */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--ink);
+    font:11px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif;
+    overflow-x:hidden;
+  }
+
+  /* ---------- 2. GALLERY (frame 17) ---------- */
+  /* covers fill the window inside a margin of --edge. --cols / --rows are worked
+     out by the script in index.html; flex-grow stretches the last row to the edge */
+  main{padding:var(--edge)}
+  /* homepage: no margins - covers touch each other and the window edges */
+  body:not(.cover-page){--edge:0px;--gap:0px}
+  .grid{
+    /* fills the window inside the white margin: every cell the same size, covers in date order */
+    display:grid;gap:var(--gap);
+    grid-template-columns:repeat(var(--cols, 12), 1fr);
+    grid-template-rows:repeat(var(--rows, 8), 1fr);
+    height:calc(100vh - var(--edge) * 2 - var(--m, 0px) * 2);
+  }
+
+  .item{
+    position:relative;overflow:hidden;background:#eee;
+    min-width:0;min-height:0;margin:0;
+  }
+  /* ---------- OVERVIEW (overview.html): one row of small pixel covers, horizontal scroll ---------- */
+  /* a vertical scroller turned sideways, so the normal mouse wheel scrolls left/right;
+     each cover is turned back upright. one row, March 2010 -> Summer 2026, with an end.
+     scroll speed: --pos follows the scroll position, --lag follows it 0.12s late; the
+     difference is the speed. the faster you scroll, the more the blocky top layers fade
+     (9x12 -> 14x18 -> 18x24 -> 27x36 -> 36x48 pixels); when you stop, --lag catches up and they come back */
+  @property --pos{syntax:'<number>';inherits:true;initial-value:0}
+  @property --lag{syntax:'<number>';inherits:true;initial-value:0}
+  @property --vs{syntax:'<number>';inherits:true;initial-value:0}
+  body.overview{background:#fff;overflow:hidden}
+  .ov{
+    position:fixed;top:0;left:0;width:100vh;height:100vw;
+    overflow-y:auto;overflow-x:hidden;scrollbar-width:none;
+    transform-origin:top left;transform:rotate(-90deg) translateX(-100vh);
+    scroll-timeline:--ovs block;
+  }
+  .ov::-webkit-scrollbar{display:none}
+  /* white margin of 23px left and right, always: the row is cropped there while it scrolls (clicks and scrolling go through) */
+  body.overview::before,body.overview::after{content:"";position:fixed;top:0;bottom:0;width:23px;background:#fff;z-index:1;pointer-events:none}
+  body.overview::before{left:0}
+  body.overview::after{right:0}
+  .ovw{display:flex;flex-direction:column;align-items:center;gap:64px;
+    padding:23px 0;   /* first / last cover 23px from the window edge, as on the homepage; 64px between covers */
+    animation:ovPos linear both;animation-timeline:--ovs}
+  @keyframes ovPos{from{--pos:0}to{--pos:10000}}
+  .ovi{flex:none;display:flex;align-items:center;justify-content:center;width:130px;height:81px;outline:none;   /* the slot is exactly one cover wide */
+    --lag:var(--pos);
+    --vs:max(var(--pos) - var(--lag), var(--lag) - var(--pos));      /* scroll speed, smoothed */
+    transition:--lag .12s linear, --vs .18s ease-out}
+  .ovi .fr{position:relative;display:block;width:81px;height:108px;padding:7px 10px;box-sizing:content-box;
+    background:#fff;transform:rotate(90deg)}
+  .ovi img{position:absolute;top:7px;left:10px;width:81px;height:108px;display:block;
+    image-rendering:pixelated;object-fit:fill}
+  .ovi .o0{opacity:calc(1 - clamp(0, var(--vs) / 4, 1))}
+  .ovi .o1{opacity:calc(1 - clamp(0, var(--vs) / 4 - 1, 1))}
+  .ovi .o2{opacity:calc(1 - clamp(0, var(--vs) / 4 - 2, 1))}
+  .ovi .o3{opacity:calc(1 - clamp(0, var(--vs) / 4 - 3, 1))}
+  /* hover a cover: it sharpens through the same layers as when scrolling fast, and back when you leave */
+  .ovi:hover{--vs:16;transition:--lag .12s linear, --vs .45s ease-out}
+
+  /* info text, left under the covers and lower right: reads the same scroll speed as the covers (timeline-scope lets it
+     see the scroller's timeline); fades while scrolling, comes back when you stop */
+  body.overview{timeline-scope:--ovs}
+  .ovinfo{position:fixed;inset:0;z-index:2;pointer-events:none;
+    animation:ovPos linear both;animation-timeline:--ovs}
+  .ovinfo p{position:absolute;right:16px;margin:0;width:min(340px, 40vw);font-size:12px;line-height:1.5;color:var(--ink);
+    --lag:var(--pos);
+    --vs:max(var(--pos) - var(--lag), var(--lag) - var(--pos));
+    transition:--lag .12s linear, --vs .18s ease-out;
+    opacity:calc(1 - clamp(0, var(--vs) / 3, 1))}
+  .ovinfo p:first-child{left:23px;right:auto;top:67vh}   /* left: starts where the first cover starts (23px in, as on the homepage) */
+  .ovinfo p:last-child{right:23px;top:67vh}              /* right: the same 23px from the right edge, same height */
+
+  /* "original archive" bottom right, always visible: link to Playboy's own archive of the issues */
+  .origsw{position:fixed;right:23px;bottom:16px;z-index:3;font-size:12px;line-height:1.5;color:var(--ink);text-decoration:none}
+  .origsw .ot{opacity:0;transition:opacity .2s}   /* the real text: hidden until hover (still read by screen readers) */
+  .origsw .op{position:absolute;left:0;top:0;width:80px;height:18px;transition:opacity .2s}   /* pixelated picture of the same words, 2px blocks */
+  .origsw:hover .ot,.origsw:focus-visible .ot{opacity:1}
+  .origsw:hover .op,.origsw:focus-visible .op{opacity:0}   /* on hover the words get clear */
+
+  /* categories in a row bottom left: click one -> only its covers; click it again -> all covers */
+  .cats input{position:fixed;opacity:0;pointer-events:none;width:0;height:0}
+  .cats{position:fixed;left:23px;bottom:16px;z-index:3;display:flex;gap:38px}   /* bottom line, level with "original archive" */
+  .cat{position:relative;font-size:12px;line-height:1.5;color:var(--ink)}
+  .cat label{cursor:pointer}
+  .cat .cunpick{display:none}
+  body:has(#cat-oninsta:checked) .c-oninsta .cpick,body:has(#cat-noinsta:checked) .c-noinsta .cpick,
+  body:has(#cat-private:checked) .c-private .cpick,body:has(#cat-dead:checked) .c-dead .cpick{display:none}
+  body:has(#cat-oninsta:checked) .c-oninsta .cunpick,body:has(#cat-noinsta:checked) .c-noinsta .cunpick,
+  body:has(#cat-private:checked) .c-private .cunpick,body:has(#cat-dead:checked) .c-dead .cunpick{display:inline}
+  body:has(.cats input:not(#cat-all):checked) .cat .cpick{opacity:.3}   /* the others dim while one is chosen */
+  .cat label:hover{opacity:1!important}
+  /* a category is chosen: the white around the covers leads back to all of them (cursor: index) */
+  .ovw{position:relative;min-height:100%;box-sizing:border-box}   /* fills the window even with few covers */
+  .ovi{position:relative;z-index:1}
+  .ovall{display:block;position:absolute;inset:0;z-index:0;   /* the white: back to the homepage (no landing), x cursor as on the cover pages */
+    cursor:url(images/cursor/close-black.png) 12 12,pointer;cursor:image-set(url(images/cursor/close-black.png) 1x,url(images/cursor/close-black@2x.png) 2x) 12 12,pointer}   /* black x: the white one vanishes on white */
+  body:has(#cat-oninsta:checked) .ovi:not(.oninsta),body:has(#cat-noinsta:checked) .ovi:not(.noinsta),
+  body:has(#cat-private:checked) .ovi:not(.private),body:has(#cat-dead:checked) .ovi:not(.dead){display:none}
+
+  /* homepage: the PLAYBOY lettering, window-wide across the middle, over everything; clicks go through it */
+  .logo{position:fixed;--lw:calc(100vw - 2 * var(--m, 0px));left:var(--m, 0px);top:calc(50vh - var(--lw) * 233 / 1485 / 2);width:var(--lw);height:calc(var(--lw) * 233 / 1485);   /* the black runs exactly from the covers' left edge to their right edge, centred in height */
+    z-index:1000;pointer-events:none;background:url(images/playboy_text_clear.png) 0 0/100% 100% no-repeat}   /* sharp from the start, no pixels */
+  body:has(.st:checked) .logo{display:none}     /* a cover is clicked: the lettering goes at once */
+
+  /* the text in the strip under the covers */
+  .endtxt{position:fixed;right:var(--m, 5px);bottom:5px;margin:0;transition:opacity .3s;   /* one line under the covers, lined up with their right edge, 5px from the bottom */
+    font:700 10px/13px "Helvetica Neue",Helvetica,Arial,sans-serif;color:#000;white-space:nowrap}   /* sharp text, no pixelation */
+  main:has(.st:checked) .endtxt{opacity:0}
+
+  /* ---------- SYMBOLS ---------- */
+  /* click a cover: covers glide into a 7x7 block centred in the window
+     and form one of the artist's own symbols; the clicked cover takes the cell nearest the middle, the rest fly out of the frame.
+     which of the symbols comes is random (the moment of the click picks it).
+     the clicks are counted by hidden radio buttons (.steps); the rules at the end of this
+     file say which covers form which symbol. once the symbol is there, every cover in it carries
+     its issue link: one click on any of them opens that issue. click the white -> back to the grid */
+  body:not(.cover-page):not(.overview){overflow:hidden}
+  .steps{position:fixed;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none}
+  .reset{position:fixed;inset:0;z-index:0;cursor:pointer}
+  .grid{position:relative;z-index:1}
+  main:has(.st:checked) .grid{pointer-events:none}   /* clicks on the white reach .reset */
+  .item{
+    cursor:pointer;
+    --on:0;--tx:var(--hx);--ty:var(--hy);     /* home cell in the symbol block */
+    --col:mod(var(--i), var(--cols));
+    --row:round(down, var(--i) / var(--cols), 1);
+    transition:transform .45s cubic-bezier(.5,0,.2,1), opacity .35s ease;
+  }
+  /* the clicked cover gets blockier with every click: strip of n frames, frame --step shows */
+  .item .px{position:absolute;inset:0;overflow:hidden;z-index:2;opacity:var(--sel, 0);pointer-events:none;
+    transition:none}
+  .item .px img{position:absolute;top:0;left:0;height:100%;width:calc(var(--n) * 100%);max-width:none;
+    image-rendering:pixelated;filter:saturate(var(--sat));
+    transform:translateX(calc(mod(var(--step, 0), var(--n)) * -100% / var(--n)))}
+  .item .gos{position:absolute;top:0;left:0;bottom:0;z-index:4;display:flex}
+  .item:hover .gos{animation-play-state:paused}   /* stands still under the mouse: the click always counts */
+  .item .go{flex:1;cursor:pointer}
+  @keyframes gosSlide{to{transform:translateX(-100%)}}
+  .item .open{position:absolute;inset:0;z-index:5;visibility:hidden;pointer-events:auto}
+  main:has(.st:checked) .item .open{visibility:visible;pointer-events:inherit}   /* symbol view: any cover in it opens its issue; the ones flown out stay unclickable */
+  main:has(.st:checked) .item{
+    /* in the symbol (--on:1): to its cell; otherwise pushed outward, out of the frame */
+    pointer-events:none;
+    transform:translate(
+      calc(var(--on) * (50vw + (var(--tx) - 3) * var(--tw) * var(--ss) - var(--ox) - var(--col) * var(--px) - var(--tw) / 2)
+           + (1 - var(--on)) * (var(--col) + .5 - var(--cols) / 2) * 1.7 * var(--tw)),
+      calc(var(--on) * (50vh + (var(--ty) - 3) * var(--th) * var(--ss) - var(--oy) - var(--row) * var(--py) - var(--th) / 2)
+           + (1 - var(--on)) * (var(--row) + .5 - var(--rows) / 2) * 1.7 * var(--th)))
+    scale(calc(1 + var(--on) * (var(--ss) - 1)));     /* --ss: symbol covers shrink so 7 rows fit the window */
+    opacity:var(--on);z-index:calc(1 + var(--on));
+  }
+
+  /* two pixel layers per tile, both drawn with hard pixels:
+       .z  normal view - the whole cover in exactly as many pixels as its year (2010 = 10)
+       .h  hover view  - about year x year pixels, enough to see the silhouettes
+     on hover the fine layer starts blown up (so its pixels look as big as the year
+     pixels) and zooms out to the whole cover while it fades in over .z; the year
+     layer grows a little as it fades, so the camera seems to pull back */
+  .item img{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;
+    image-rendering:pixelated;filter:saturate(var(--sat));
+    transition:transform .35s cubic-bezier(.6,0,.2,1), opacity .2s ease;
+  }
+  .item .z{transform:none}
+  .item .h{opacity:0;transform:scale(var(--hz, 3))}
+  .item:hover .z{opacity:0;transform:scale(1.15);transition:transform .35s cubic-bezier(.6,0,.2,1), opacity .2s ease .05s}
+  .item:hover .h{opacity:1;transform:none}
+
+  /* grid size per window shape: covers fill the window inside the white margin, no empty cell - made by fullgrid.py */
+  body:not(.cover-page){--m:23px;   /* white margin on every side: 5px + 13px text + 5px at the bottom */
+    --tw:calc((100vw - 2 * var(--m)) / var(--cols));--th:calc((100vh - 2 * var(--m)) / var(--rows));
+    --gx:var(--m);--gy:var(--m);--px:var(--tw);--py:var(--th);--gw:calc(100vw - 2 * var(--m));--gh:calc(100vh - 2 * var(--m));--ox:var(--m);--oy:var(--m);
+    --ss:min(1, calc((100vh - 40px) / (7 * var(--th))), calc((100vw - 40px) / (9 * var(--tw))))}   /* symbol scale: 7 rows and 9 columns fit (widest symbol is 9) */
+  #archive{padding:var(--m)}   /* the white border as padding, not grid margin: a margin leaks out of the page and makes it scroll (index.html#c5) */
+  @media (max-aspect-ratio:379/1000){:root{--cols:6;--rows:16}}
+  @media (min-aspect-ratio:380/1000) and (max-aspect-ratio:754/1000){:root{--cols:8;--rows:12}}
+  @media (min-aspect-ratio:755/1000) and (max-aspect-ratio:1504/1000){:root{--cols:12;--rows:8}}
+  @media (min-aspect-ratio:1505/1000) and (max-aspect-ratio:3004/1000){:root{--cols:16;--rows:6}}
+  @media (min-aspect-ratio:3005/1000){:root{--cols:24;--rows:4}}
+
+  /* ---------- 3. COVER PAGE (covers/*.html) ---------- */
+  /* edited cover, original, then screenshots: each as tall as the window, centered, scroll down */
+  .stack-page{
+    display:flex;flex-direction:column;align-items:center;gap:50px;
+    padding:var(--edge);
+  }
+  .stack-page img{
+    display:block;height:calc(100vh - var(--edge) * 2);width:auto;max-width:100%;object-fit:contain;
+  }
+  /* two (or more) finals of one cover side by side in the first row (--pr = width/height of one, --pn = how many);
+     as tall as possible while the row still fits between the side buttons, which sit in the white beside it */
+  .cover-page:has(.pair){--pg:24px;
+    --ph:min(calc(100vh - var(--edge) * 2), calc((100vw - 280px - (var(--pn) - 1) * var(--pg)) / var(--pn) / var(--pr)));
+    --cover-w:calc(var(--ph) * var(--pr) * var(--pn) + (var(--pn) - 1) * var(--pg))}
+  .stack-page .pair{display:flex;gap:var(--pg);justify-content:center;align-items:center;min-height:calc(100vh - var(--edge) * 2);pointer-events:none}
+  .stack-page .pair > a{pointer-events:auto}   /* the gap between them stays "index", like the rest of the white */
+  .stack-page .pair img{height:var(--ph);max-width:none}
+
+  /* previous / next cover: small pixelated covers fixed beside the big one */
+  /* --ratio = width/height of the widest image of all cover pages: the side buttons sit in the
+     same place on every page */
+  .cover-page{--ratio:0.8274;--cover-w:min(calc((100vh - var(--edge) * 2) * var(--ratio)), calc(100vw - var(--edge) * 2))}
+  .side{
+    position:fixed;top:50%;transform:translateY(-50%);z-index:2;
+    width:56px;aspect-ratio:3/4;overflow:hidden;
+  }
+  .side img{width:100%;height:100%;object-fit:cover;display:block;image-rendering:pixelated}
+  /* centred in the white between the widest image and the window edge */
+  .side.prev{left:max(var(--edge), calc((100vw - var(--cover-w)) / 4 - 28px))}
+  .side.next{right:max(var(--edge), calc((100vw - var(--cover-w)) / 4 - 28px))}
+
+  /* cross top right: back to the homepage */
+  /* smooth page changes: the browser crossfades between pages (Chrome/Edge 126+, Safari 18.2+,
+     when the site is online), and the pages fade in on arrival everywhere */
+  /* @view-transition sits in index.html / overview.html only: on cover pages the crossfade
+     would swallow the 2nd click of a double click on the side buttons */
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.45s;animation-timing-function:ease}
+  @keyframes pageIn{from{opacity:0}to{opacity:1}}
+  .cover-page .stack-page,.cover-page .side{animation:pageIn .45s ease both}
+  #archive:target .grid{animation:pageIn .45s ease both}
+  /* back from a cover page (index.html#cN): that cover flies from big in the middle into its
+     tile, the previous / next covers fly from the side buttons into theirs, the rest fades in */
+  .item:target,.item:has(+ .item:target),.item:target + .item{z-index:6}
+  .item:target{animation:flyBig .75s cubic-bezier(.5,0,.2,1) backwards}
+  .item:has(+ .item:target){--fx:calc((100vw - (100vh - 28px) * .8274) / 4);animation:flySide .75s cubic-bezier(.5,0,.2,1) backwards}
+  .item:target + .item{--fx:calc(100vw - (100vw - (100vh - 28px) * .8274) / 4);animation:flySide .75s cubic-bezier(.5,0,.2,1) backwards}
+  @keyframes flyBig{from{transform:
+    translate(calc(50vw - var(--ox) - var(--col) * var(--px) - var(--tw) / 2), calc(50vh - var(--oy) - var(--row) * var(--py) - var(--th) / 2))
+    scale(calc((100vh - 28px) / var(--th)))}}
+  @keyframes flySide{from{transform:
+    translate(calc(var(--fx) - var(--ox) - var(--col) * var(--px) - var(--tw) / 2), calc(50vh - var(--oy) - var(--row) * var(--py) - var(--th) / 2))
+    scale(calc(74.67px / var(--th)))}}
+  body:has(.item:target) .item:not(:target):not(:has(+ .item:target)):not(.item:target + .item){animation:pageIn .5s ease .25s backwards}   /* backwards: lets go when done, so the symbols still work */
+
+  /* cover page: the white around the covers is one big link to the overview (index) */
+  .back{position:fixed;inset:0;z-index:0}
+  .stack-page{position:relative;z-index:1;pointer-events:none}
+  .stack-page > *{pointer-events:auto}
+  /* cover page: white = index (overview), big cover = close (back to the homepage),
+     side buttons = previous / next. The cursor is a small word saying where a click goes */
+  .stack-page a.home{display:block}
+  .cover-page .back{cursor:url(images/cursor/index.png) 18 11,pointer;cursor:image-set(url(images/cursor/index.png) 1x,url(images/cursor/index@2x.png) 2x) 18 11,pointer}
+  .cover-page .home,.cover-page .spot{cursor:url(images/cursor/close.png) 12 12,pointer;cursor:image-set(url(images/cursor/close.png) 1x,url(images/cursor/close@2x.png) 2x) 12 12,pointer}
+  .cover-page .side.prev{cursor:url(images/cursor/previous.png) 12 12,pointer;cursor:image-set(url(images/cursor/previous.png) 1x,url(images/cursor/previous@2x.png) 2x) 12 12,pointer}
+  .cover-page .side.next{cursor:url(images/cursor/next.png) 12 12,pointer;cursor:image-set(url(images/cursor/next.png) 1x,url(images/cursor/next@2x.png) 2x) 12 12,pointer}
+  body:has(:target) .grid{opacity:1}
+
+  /* hover areas on an edited cover: the matching text shows to the right of the cover */
+  .hover-wrap{position:relative}
+  .spot{position:absolute}
+  .note{
+    position:absolute;left:calc(100% + 120px);width:240px;
+    font-size:13px;line-height:1.35;color:var(--ink);
+    opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  .spot:hover + .note{opacity:1}
+
+  @media (max-width:700px){
+    :root{--edge:8px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *:not(.gos),*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}   /* .gos keeps its timing: it picks the random symbol */
+  }
+
+  /* ---------- symbol rules (movegrid2.py) ---------- */
+.item .gos{width:1600%;animation:gosSlide 640ms steps(16) infinite}
+main:has(.s0:checked){--step:0;--ax:2.5;--ay:2.5}
+main:has(.s0:checked) #c21{--on:1;--tx:0.5;--ty:0.5;pointer-events:auto}
+main:has(.s0:checked) #c78{--on:1;--tx:5.5;--ty:0.5;pointer-events:auto}
+main:has(.s0:checked) #c24{--on:1;--tx:0.5;--ty:1.5;pointer-events:auto}
+main:has(.s0:checked) #c83{--on:1;--tx:1.5;--ty:1.5;pointer-events:auto}
+main:has(.s0:checked) #c16{--on:1;--tx:4.5;--ty:1.5;pointer-events:auto}
+main:has(.s0:checked) #c13{--on:1;--tx:5.5;--ty:1.5;pointer-events:auto}
+main:has(.s0:checked) #c49{--on:1;--tx:4.5;--ty:2.5;pointer-events:auto}
+main:has(.s0:checked) #c17{--on:1;--tx:5.5;--ty:2.5;pointer-events:auto}
+main:has(.s0:checked) #c48{--on:1;--tx:1.5;--ty:3.5;pointer-events:auto}
+main:has(.s0:checked) #c6{--on:1;--tx:3.5;--ty:3.5;pointer-events:auto}
+main:has(.s0:checked) #c65{--on:1;--tx:4.5;--ty:3.5;pointer-events:auto}
+main:has(.s0:checked) #c35{--on:1;--tx:5.5;--ty:3.5;pointer-events:auto}
+main:has(.s0:checked) #c45{--on:1;--tx:1.5;--ty:4.5;pointer-events:auto}
+main:has(.s0:checked) #c8{--on:1;--tx:2.5;--ty:4.5;pointer-events:auto}
+main:has(.s0:checked) #c73{--on:1;--tx:3.5;--ty:4.5;pointer-events:auto}
+main:has(.s0:checked) #c54{--on:1;--tx:4.5;--ty:4.5;pointer-events:auto}
+main:has(.s0:checked) #c12{--on:1;--tx:5.5;--ty:4.5;pointer-events:auto}
+main:has(.s0:checked) #c7{--on:1;--tx:2.5;--ty:5.5;pointer-events:auto}
+main:has(.s0:checked) #c91{--on:1;--tx:3.5;--ty:5.5;pointer-events:auto}
+main:has(.s0:checked) #c34{--on:1;--tx:4.5;--ty:5.5;pointer-events:auto}
+main:has(.s0:checked) #c89{--on:1;--tx:5.5;--ty:5.5;pointer-events:auto}
+main:has(.k21.s0:checked) #c93{--on:1;--tx:0.5;--ty:0.5;pointer-events:auto}
+main:has(.k78.s0:checked) #c93{--on:1;--tx:5.5;--ty:0.5;pointer-events:auto}
+main:has(.k24.s0:checked) #c93{--on:1;--tx:0.5;--ty:1.5;pointer-events:auto}
+main:has(.k83.s0:checked) #c93{--on:1;--tx:1.5;--ty:1.5;pointer-events:auto}
+main:has(.k16.s0:checked) #c93{--on:1;--tx:4.5;--ty:1.5;pointer-events:auto}
+main:has(.k13.s0:checked) #c93{--on:1;--tx:5.5;--ty:1.5;pointer-events:auto}
+main:has(.k49.s0:checked) #c93{--on:1;--tx:4.5;--ty:2.5;pointer-events:auto}
+main:has(.k17.s0:checked) #c93{--on:1;--tx:5.5;--ty:2.5;pointer-events:auto}
+main:has(.k48.s0:checked) #c93{--on:1;--tx:1.5;--ty:3.5;pointer-events:auto}
+main:has(.k6.s0:checked) #c93{--on:1;--tx:3.5;--ty:3.5;pointer-events:auto}
+main:has(.k65.s0:checked) #c93{--on:1;--tx:4.5;--ty:3.5;pointer-events:auto}
+main:has(.k35.s0:checked) #c93{--on:1;--tx:5.5;--ty:3.5;pointer-events:auto}
+main:has(.k45.s0:checked) #c93{--on:1;--tx:1.5;--ty:4.5;pointer-events:auto}
+main:has(.k8.s0:checked) #c93{--on:1;--tx:2.5;--ty:4.5;pointer-events:auto}
+main:has(.k73.s0:checked) #c93{--on:1;--tx:3.5;--ty:4.5;pointer-events:auto}
+main:has(.k54.s0:checked) #c93{--on:1;--tx:4.5;--ty:4.5;pointer-events:auto}
+main:has(.k12.s0:checked) #c93{--on:1;--tx:5.5;--ty:4.5;pointer-events:auto}
+main:has(.k7.s0:checked) #c93{--on:1;--tx:2.5;--ty:5.5;pointer-events:auto}
+main:has(.k91.s0:checked) #c93{--on:1;--tx:3.5;--ty:5.5;pointer-events:auto}
+main:has(.k34.s0:checked) #c93{--on:1;--tx:4.5;--ty:5.5;pointer-events:auto}
+main:has(.k89.s0:checked) #c93{--on:1;--tx:5.5;--ty:5.5;pointer-events:auto}
+main:has(.s1:checked){--step:1;--ax:3;--ay:3}
+main:has(.s1:checked) #c89{--on:1;--tx:1;--ty:2;pointer-events:auto}
+main:has(.s1:checked) #c14{--on:1;--tx:2;--ty:2;pointer-events:auto}
+main:has(.s1:checked) #c10{--on:1;--tx:4;--ty:2;pointer-events:auto}
+main:has(.s1:checked) #c58{--on:1;--tx:5;--ty:2;pointer-events:auto}
+main:has(.s1:checked) #c7{--on:1;--tx:1;--ty:3;pointer-events:auto}
+main:has(.s1:checked) #c38{--on:1;--tx:2;--ty:3;pointer-events:auto}
+main:has(.s1:checked) #c95{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.s1:checked) #c65{--on:1;--tx:5;--ty:3;pointer-events:auto}
+main:has(.s1:checked) #c79{--on:1;--tx:1;--ty:4;pointer-events:auto}
+main:has(.s1:checked) #c11{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.s1:checked) #c15{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.s1:checked) #c39{--on:1;--tx:5;--ty:4;pointer-events:auto}
+main:has(.k89.s1:checked) #c2{--on:1;--tx:1;--ty:2;pointer-events:auto}
+main:has(.k14.s1:checked) #c2{--on:1;--tx:2;--ty:2;pointer-events:auto}
+main:has(.k10.s1:checked) #c2{--on:1;--tx:4;--ty:2;pointer-events:auto}
+main:has(.k58.s1:checked) #c2{--on:1;--tx:5;--ty:2;pointer-events:auto}
+main:has(.k7.s1:checked) #c2{--on:1;--tx:1;--ty:3;pointer-events:auto}
+main:has(.k38.s1:checked) #c2{--on:1;--tx:2;--ty:3;pointer-events:auto}
+main:has(.k95.s1:checked) #c2{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.k65.s1:checked) #c2{--on:1;--tx:5;--ty:3;pointer-events:auto}
+main:has(.k79.s1:checked) #c2{--on:1;--tx:1;--ty:4;pointer-events:auto}
+main:has(.k11.s1:checked) #c2{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.k15.s1:checked) #c2{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.k39.s1:checked) #c2{--on:1;--tx:5;--ty:4;pointer-events:auto}
+main:has(.s2:checked){--step:2;--ax:2;--ay:3}
+main:has(.s2:checked) #c5{--on:1;--tx:2;--ty:2;pointer-events:auto}
+main:has(.s2:checked) #c85{--on:1;--tx:4;--ty:2;pointer-events:auto}
+main:has(.s2:checked) #c70{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.s2:checked) #c6{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.s2:checked) #c71{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.k5.s2:checked) #c69{--on:1;--tx:2;--ty:2;pointer-events:auto}
+main:has(.k85.s2:checked) #c69{--on:1;--tx:4;--ty:2;pointer-events:auto}
+main:has(.k70.s2:checked) #c69{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.k6.s2:checked) #c69{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.k71.s2:checked) #c69{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.s3:checked){--step:3;--ax:3;--ay:2}
+main:has(.s3:checked) #c12{--on:1;--tx:2;--ty:2;pointer-events:auto}
+main:has(.s3:checked) #c17{--on:1;--tx:4;--ty:2;pointer-events:auto}
+main:has(.s3:checked) #c77{--on:1;--tx:2;--ty:3;pointer-events:auto}
+main:has(.s3:checked) #c61{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.s3:checked) #c94{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.s3:checked) #c39{--on:1;--tx:3;--ty:4;pointer-events:auto}
+main:has(.s3:checked) #c66{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.k12.s3:checked) #c42{--on:1;--tx:2;--ty:2;pointer-events:auto}
+main:has(.k17.s3:checked) #c42{--on:1;--tx:4;--ty:2;pointer-events:auto}
+main:has(.k77.s3:checked) #c42{--on:1;--tx:2;--ty:3;pointer-events:auto}
+main:has(.k61.s3:checked) #c42{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.k94.s3:checked) #c42{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.k39.s3:checked) #c42{--on:1;--tx:3;--ty:4;pointer-events:auto}
+main:has(.k66.s3:checked) #c42{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.s4:checked){--step:4;--ax:2.5;--ay:3}
+main:has(.s4:checked) #c15{--on:1;--tx:-0.5;--ty:2;pointer-events:auto}
+main:has(.s4:checked) #c44{--on:1;--tx:0.5;--ty:2;pointer-events:auto}
+main:has(.s4:checked) #c57{--on:1;--tx:1.5;--ty:2;pointer-events:auto}
+main:has(.s4:checked) #c22{--on:1;--tx:2.5;--ty:2;pointer-events:auto}
+main:has(.s4:checked) #c71{--on:1;--tx:3.5;--ty:2;pointer-events:auto}
+main:has(.s4:checked) #c31{--on:1;--tx:4.5;--ty:2;pointer-events:auto}
+main:has(.s4:checked) #c61{--on:1;--tx:5.5;--ty:2;pointer-events:auto}
+main:has(.s4:checked) #c53{--on:1;--tx:6.5;--ty:2;pointer-events:auto}
+main:has(.s4:checked) #c19{--on:1;--tx:1.5;--ty:3;pointer-events:auto}
+main:has(.s4:checked) #c56{--on:1;--tx:3.5;--ty:3;pointer-events:auto}
+main:has(.s4:checked) #c81{--on:1;--tx:4.5;--ty:3;pointer-events:auto}
+main:has(.s4:checked) #c9{--on:1;--tx:2.5;--ty:4;pointer-events:auto}
+main:has(.s4:checked) #c30{--on:1;--tx:3.5;--ty:4;pointer-events:auto}
+main:has(.k15.s4:checked) #c7{--on:1;--tx:-0.5;--ty:2;pointer-events:auto}
+main:has(.k44.s4:checked) #c7{--on:1;--tx:0.5;--ty:2;pointer-events:auto}
+main:has(.k57.s4:checked) #c7{--on:1;--tx:1.5;--ty:2;pointer-events:auto}
+main:has(.k22.s4:checked) #c7{--on:1;--tx:2.5;--ty:2;pointer-events:auto}
+main:has(.k71.s4:checked) #c7{--on:1;--tx:3.5;--ty:2;pointer-events:auto}
+main:has(.k31.s4:checked) #c7{--on:1;--tx:4.5;--ty:2;pointer-events:auto}
+main:has(.k61.s4:checked) #c7{--on:1;--tx:5.5;--ty:2;pointer-events:auto}
+main:has(.k53.s4:checked) #c7{--on:1;--tx:6.5;--ty:2;pointer-events:auto}
+main:has(.k19.s4:checked) #c7{--on:1;--tx:1.5;--ty:3;pointer-events:auto}
+main:has(.k56.s4:checked) #c7{--on:1;--tx:3.5;--ty:3;pointer-events:auto}
+main:has(.k81.s4:checked) #c7{--on:1;--tx:4.5;--ty:3;pointer-events:auto}
+main:has(.k9.s4:checked) #c7{--on:1;--tx:2.5;--ty:4;pointer-events:auto}
+main:has(.k30.s4:checked) #c7{--on:1;--tx:3.5;--ty:4;pointer-events:auto}
+main:has(.s5:checked){--step:5;--ax:3;--ay:3}
+main:has(.s5:checked) #c79{--on:1;--tx:1.5;--ty:1.5;pointer-events:auto}
+main:has(.s5:checked) #c8{--on:1;--tx:2.5;--ty:1.5;pointer-events:auto}
+main:has(.s5:checked) #c39{--on:1;--tx:3.5;--ty:1.5;pointer-events:auto}
+main:has(.s5:checked) #c76{--on:1;--tx:4.5;--ty:1.5;pointer-events:auto}
+main:has(.s5:checked) #c17{--on:1;--tx:1.5;--ty:2.5;pointer-events:auto}
+main:has(.s5:checked) #c83{--on:1;--tx:4.5;--ty:2.5;pointer-events:auto}
+main:has(.s5:checked) #c90{--on:1;--tx:1.5;--ty:3.5;pointer-events:auto}
+main:has(.s5:checked) #c52{--on:1;--tx:4.5;--ty:3.5;pointer-events:auto}
+main:has(.s5:checked) #c95{--on:1;--tx:1.5;--ty:4.5;pointer-events:auto}
+main:has(.s5:checked) #c26{--on:1;--tx:2.5;--ty:4.5;pointer-events:auto}
+main:has(.s5:checked) #c35{--on:1;--tx:3.5;--ty:4.5;pointer-events:auto}
+main:has(.s5:checked) #c63{--on:1;--tx:4.5;--ty:4.5;pointer-events:auto}
+main:has(.k79.s5:checked) #c55{--on:1;--tx:1.5;--ty:1.5;pointer-events:auto}
+main:has(.k8.s5:checked) #c55{--on:1;--tx:2.5;--ty:1.5;pointer-events:auto}
+main:has(.k39.s5:checked) #c55{--on:1;--tx:3.5;--ty:1.5;pointer-events:auto}
+main:has(.k76.s5:checked) #c55{--on:1;--tx:4.5;--ty:1.5;pointer-events:auto}
+main:has(.k17.s5:checked) #c55{--on:1;--tx:1.5;--ty:2.5;pointer-events:auto}
+main:has(.k83.s5:checked) #c55{--on:1;--tx:4.5;--ty:2.5;pointer-events:auto}
+main:has(.k90.s5:checked) #c55{--on:1;--tx:1.5;--ty:3.5;pointer-events:auto}
+main:has(.k52.s5:checked) #c55{--on:1;--tx:4.5;--ty:3.5;pointer-events:auto}
+main:has(.k95.s5:checked) #c55{--on:1;--tx:1.5;--ty:4.5;pointer-events:auto}
+main:has(.k26.s5:checked) #c55{--on:1;--tx:2.5;--ty:4.5;pointer-events:auto}
+main:has(.k35.s5:checked) #c55{--on:1;--tx:3.5;--ty:4.5;pointer-events:auto}
+main:has(.k63.s5:checked) #c55{--on:1;--tx:4.5;--ty:4.5;pointer-events:auto}
+main:has(.s6:checked){--step:6;--ax:2.5;--ay:2.5}
+main:has(.s6:checked) #c23{--on:1;--tx:3.5;--ty:1.5;pointer-events:auto}
+main:has(.s6:checked) #c95{--on:1;--tx:3.5;--ty:2.5;pointer-events:auto}
+main:has(.s6:checked) #c17{--on:1;--tx:3.5;--ty:3.5;pointer-events:auto}
+main:has(.s6:checked) #c59{--on:1;--tx:3.5;--ty:4.5;pointer-events:auto}
+main:has(.k23.s6:checked) #c87{--on:1;--tx:3.5;--ty:1.5;pointer-events:auto}
+main:has(.k95.s6:checked) #c87{--on:1;--tx:3.5;--ty:2.5;pointer-events:auto}
+main:has(.k17.s6:checked) #c87{--on:1;--tx:3.5;--ty:3.5;pointer-events:auto}
+main:has(.k59.s6:checked) #c87{--on:1;--tx:3.5;--ty:4.5;pointer-events:auto}
+main:has(.s7:checked){--step:7;--ax:3;--ay:2.5}
+main:has(.s7:checked) #c94{--on:1;--tx:3;--ty:1.5;pointer-events:auto}
+main:has(.s7:checked) #c69{--on:1;--tx:3;--ty:3.5;pointer-events:auto}
+main:has(.s7:checked) #c71{--on:1;--tx:3;--ty:4.5;pointer-events:auto}
+main:has(.k94.s7:checked) #c65{--on:1;--tx:3;--ty:1.5;pointer-events:auto}
+main:has(.k69.s7:checked) #c65{--on:1;--tx:3;--ty:3.5;pointer-events:auto}
+main:has(.k71.s7:checked) #c65{--on:1;--tx:3;--ty:4.5;pointer-events:auto}
+main:has(.s8:checked){--step:8;--ax:2.5;--ay:2.5}
+main:has(.s8:checked) #c59{--on:1;--tx:2.5;--ty:1.5;pointer-events:auto}
+main:has(.s8:checked) #c9{--on:1;--tx:2.5;--ty:3.5;pointer-events:auto}
+main:has(.s8:checked) #c53{--on:1;--tx:3.5;--ty:3.5;pointer-events:auto}
+main:has(.s8:checked) #c41{--on:1;--tx:2.5;--ty:4.5;pointer-events:auto}
+main:has(.k59.s8:checked) #c0{--on:1;--tx:2.5;--ty:1.5;pointer-events:auto}
+main:has(.k9.s8:checked) #c0{--on:1;--tx:2.5;--ty:3.5;pointer-events:auto}
+main:has(.k53.s8:checked) #c0{--on:1;--tx:3.5;--ty:3.5;pointer-events:auto}
+main:has(.k41.s8:checked) #c0{--on:1;--tx:2.5;--ty:4.5;pointer-events:auto}
+main:has(.s9:checked){--step:9;--ax:3;--ay:2.5}
+main:has(.s9:checked) #c11{--on:1;--tx:3;--ty:1.5;pointer-events:auto}
+main:has(.s9:checked) #c73{--on:1;--tx:2;--ty:2.5;pointer-events:auto}
+main:has(.s9:checked) #c40{--on:1;--tx:3;--ty:3.5;pointer-events:auto}
+main:has(.s9:checked) #c61{--on:1;--tx:4;--ty:3.5;pointer-events:auto}
+main:has(.s9:checked) #c71{--on:1;--tx:3;--ty:4.5;pointer-events:auto}
+main:has(.k11.s9:checked) #c23{--on:1;--tx:3;--ty:1.5;pointer-events:auto}
+main:has(.k73.s9:checked) #c23{--on:1;--tx:2;--ty:2.5;pointer-events:auto}
+main:has(.k40.s9:checked) #c23{--on:1;--tx:3;--ty:3.5;pointer-events:auto}
+main:has(.k61.s9:checked) #c23{--on:1;--tx:4;--ty:3.5;pointer-events:auto}
+main:has(.k71.s9:checked) #c23{--on:1;--tx:3;--ty:4.5;pointer-events:auto}
+main:has(.s10:checked){--step:10;--ax:3;--ay:2.5}
+main:has(.s10:checked) #c85{--on:1;--tx:0;--ty:2.5;pointer-events:auto}
+main:has(.s10:checked) #c49{--on:1;--tx:1;--ty:2.5;pointer-events:auto}
+main:has(.s10:checked) #c56{--on:1;--tx:2;--ty:2.5;pointer-events:auto}
+main:has(.s10:checked) #c40{--on:1;--tx:4;--ty:2.5;pointer-events:auto}
+main:has(.s10:checked) #c14{--on:1;--tx:5;--ty:2.5;pointer-events:auto}
+main:has(.s10:checked) #c55{--on:1;--tx:6;--ty:2.5;pointer-events:auto}
+main:has(.s10:checked) #c60{--on:1;--tx:0;--ty:3.5;pointer-events:auto}
+main:has(.s10:checked) #c28{--on:1;--tx:1;--ty:3.5;pointer-events:auto}
+main:has(.s10:checked) #c63{--on:1;--tx:2;--ty:3.5;pointer-events:auto}
+main:has(.s10:checked) #c46{--on:1;--tx:4;--ty:3.5;pointer-events:auto}
+main:has(.s10:checked) #c47{--on:1;--tx:5;--ty:3.5;pointer-events:auto}
+main:has(.s10:checked) #c70{--on:1;--tx:6;--ty:3.5;pointer-events:auto}
+main:has(.k85.s10:checked) #c94{--on:1;--tx:0;--ty:2.5;pointer-events:auto}
+main:has(.k49.s10:checked) #c94{--on:1;--tx:1;--ty:2.5;pointer-events:auto}
+main:has(.k56.s10:checked) #c94{--on:1;--tx:2;--ty:2.5;pointer-events:auto}
+main:has(.k40.s10:checked) #c94{--on:1;--tx:4;--ty:2.5;pointer-events:auto}
+main:has(.k14.s10:checked) #c94{--on:1;--tx:5;--ty:2.5;pointer-events:auto}
+main:has(.k55.s10:checked) #c94{--on:1;--tx:6;--ty:2.5;pointer-events:auto}
+main:has(.k60.s10:checked) #c94{--on:1;--tx:0;--ty:3.5;pointer-events:auto}
+main:has(.k28.s10:checked) #c94{--on:1;--tx:1;--ty:3.5;pointer-events:auto}
+main:has(.k63.s10:checked) #c94{--on:1;--tx:2;--ty:3.5;pointer-events:auto}
+main:has(.k46.s10:checked) #c94{--on:1;--tx:4;--ty:3.5;pointer-events:auto}
+main:has(.k47.s10:checked) #c94{--on:1;--tx:5;--ty:3.5;pointer-events:auto}
+main:has(.k70.s10:checked) #c94{--on:1;--tx:6;--ty:3.5;pointer-events:auto}
+main:has(.s11:checked){--step:11;--ax:3;--ay:2.5}
+main:has(.s11:checked) #c84{--on:1;--tx:2;--ty:2.5;pointer-events:auto}
+main:has(.s11:checked) #c66{--on:1;--tx:4;--ty:2.5;pointer-events:auto}
+main:has(.s11:checked) #c4{--on:1;--tx:2;--ty:3.5;pointer-events:auto}
+main:has(.s11:checked) #c87{--on:1;--tx:4;--ty:3.5;pointer-events:auto}
+main:has(.k84.s11:checked) #c0{--on:1;--tx:2;--ty:2.5;pointer-events:auto}
+main:has(.k66.s11:checked) #c0{--on:1;--tx:4;--ty:2.5;pointer-events:auto}
+main:has(.k4.s11:checked) #c0{--on:1;--tx:2;--ty:3.5;pointer-events:auto}
+main:has(.k87.s11:checked) #c0{--on:1;--tx:4;--ty:3.5;pointer-events:auto}
+main:has(.s12:checked){--step:12;--ax:3;--ay:2.5}
+main:has(.s12:checked) #c43{--on:1;--tx:2;--ty:2.5;pointer-events:auto}
+main:has(.s12:checked) #c3{--on:1;--tx:4;--ty:2.5;pointer-events:auto}
+main:has(.s12:checked) #c91{--on:1;--tx:2;--ty:3.5;pointer-events:auto}
+main:has(.s12:checked) #c0{--on:1;--tx:3;--ty:3.5;pointer-events:auto}
+main:has(.s12:checked) #c59{--on:1;--tx:4;--ty:3.5;pointer-events:auto}
+main:has(.k43.s12:checked) #c17{--on:1;--tx:2;--ty:2.5;pointer-events:auto}
+main:has(.k3.s12:checked) #c17{--on:1;--tx:4;--ty:2.5;pointer-events:auto}
+main:has(.k91.s12:checked) #c17{--on:1;--tx:2;--ty:3.5;pointer-events:auto}
+main:has(.k0.s12:checked) #c17{--on:1;--tx:3;--ty:3.5;pointer-events:auto}
+main:has(.k59.s12:checked) #c17{--on:1;--tx:4;--ty:3.5;pointer-events:auto}
+main:has(.s13:checked){--step:13;--ax:3;--ay:3}
+main:has(.s13:checked) #c50{--on:1;--tx:3;--ty:2;pointer-events:auto}
+main:has(.s13:checked) #c45{--on:1;--tx:2;--ty:3;pointer-events:auto}
+main:has(.s13:checked) #c47{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.s13:checked) #c84{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.s13:checked) #c81{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.k50.s13:checked) #c11{--on:1;--tx:3;--ty:2;pointer-events:auto}
+main:has(.k45.s13:checked) #c11{--on:1;--tx:2;--ty:3;pointer-events:auto}
+main:has(.k47.s13:checked) #c11{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.k84.s13:checked) #c11{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.k81.s13:checked) #c11{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.s14:checked){--step:14;--ax:3;--ay:3}
+main:has(.s14:checked) #c74{--on:1;--tx:1;--ty:1;pointer-events:auto}
+main:has(.s14:checked) #c11{--on:1;--tx:2;--ty:1;pointer-events:auto}
+main:has(.s14:checked) #c42{--on:1;--tx:4;--ty:1;pointer-events:auto}
+main:has(.s14:checked) #c92{--on:1;--tx:5;--ty:1;pointer-events:auto}
+main:has(.s14:checked) #c87{--on:1;--tx:1;--ty:2;pointer-events:auto}
+main:has(.s14:checked) #c58{--on:1;--tx:2;--ty:2;pointer-events:auto}
+main:has(.s14:checked) #c37{--on:1;--tx:4;--ty:2;pointer-events:auto}
+main:has(.s14:checked) #c50{--on:1;--tx:5;--ty:2;pointer-events:auto}
+main:has(.s14:checked) #c4{--on:1;--tx:1;--ty:3;pointer-events:auto}
+main:has(.s14:checked) #c6{--on:1;--tx:2;--ty:3;pointer-events:auto}
+main:has(.s14:checked) #c21{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.s14:checked) #c54{--on:1;--tx:5;--ty:3;pointer-events:auto}
+main:has(.s14:checked) #c47{--on:1;--tx:0;--ty:4;pointer-events:auto}
+main:has(.s14:checked) #c76{--on:1;--tx:1;--ty:4;pointer-events:auto}
+main:has(.s14:checked) #c16{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.s14:checked) #c57{--on:1;--tx:3;--ty:4;pointer-events:auto}
+main:has(.s14:checked) #c15{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.s14:checked) #c0{--on:1;--tx:5;--ty:4;pointer-events:auto}
+main:has(.s14:checked) #c80{--on:1;--tx:6;--ty:4;pointer-events:auto}
+main:has(.s14:checked) #c31{--on:1;--tx:0;--ty:5;pointer-events:auto}
+main:has(.s14:checked) #c30{--on:1;--tx:1;--ty:5;pointer-events:auto}
+main:has(.s14:checked) #c27{--on:1;--tx:3;--ty:5;pointer-events:auto}
+main:has(.s14:checked) #c39{--on:1;--tx:5;--ty:5;pointer-events:auto}
+main:has(.s14:checked) #c25{--on:1;--tx:6;--ty:5;pointer-events:auto}
+main:has(.k74.s14:checked) #c63{--on:1;--tx:1;--ty:1;pointer-events:auto}
+main:has(.k11.s14:checked) #c63{--on:1;--tx:2;--ty:1;pointer-events:auto}
+main:has(.k42.s14:checked) #c63{--on:1;--tx:4;--ty:1;pointer-events:auto}
+main:has(.k92.s14:checked) #c63{--on:1;--tx:5;--ty:1;pointer-events:auto}
+main:has(.k87.s14:checked) #c63{--on:1;--tx:1;--ty:2;pointer-events:auto}
+main:has(.k58.s14:checked) #c63{--on:1;--tx:2;--ty:2;pointer-events:auto}
+main:has(.k37.s14:checked) #c63{--on:1;--tx:4;--ty:2;pointer-events:auto}
+main:has(.k50.s14:checked) #c63{--on:1;--tx:5;--ty:2;pointer-events:auto}
+main:has(.k4.s14:checked) #c63{--on:1;--tx:1;--ty:3;pointer-events:auto}
+main:has(.k6.s14:checked) #c63{--on:1;--tx:2;--ty:3;pointer-events:auto}
+main:has(.k21.s14:checked) #c63{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.k54.s14:checked) #c63{--on:1;--tx:5;--ty:3;pointer-events:auto}
+main:has(.k47.s14:checked) #c63{--on:1;--tx:0;--ty:4;pointer-events:auto}
+main:has(.k76.s14:checked) #c63{--on:1;--tx:1;--ty:4;pointer-events:auto}
+main:has(.k16.s14:checked) #c63{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.k57.s14:checked) #c63{--on:1;--tx:3;--ty:4;pointer-events:auto}
+main:has(.k15.s14:checked) #c63{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.k0.s14:checked) #c63{--on:1;--tx:5;--ty:4;pointer-events:auto}
+main:has(.k80.s14:checked) #c63{--on:1;--tx:6;--ty:4;pointer-events:auto}
+main:has(.k31.s14:checked) #c63{--on:1;--tx:0;--ty:5;pointer-events:auto}
+main:has(.k30.s14:checked) #c63{--on:1;--tx:1;--ty:5;pointer-events:auto}
+main:has(.k27.s14:checked) #c63{--on:1;--tx:3;--ty:5;pointer-events:auto}
+main:has(.k39.s14:checked) #c63{--on:1;--tx:5;--ty:5;pointer-events:auto}
+main:has(.k25.s14:checked) #c63{--on:1;--tx:6;--ty:5;pointer-events:auto}
+main:has(.s15:checked){--step:15;--ax:3;--ay:2}
+main:has(.s15:checked) #c41{--on:1;--tx:-1;--ty:2;pointer-events:auto}
+main:has(.s15:checked) #c76{--on:1;--tx:0;--ty:2;pointer-events:auto}
+main:has(.s15:checked) #c34{--on:1;--tx:1;--ty:2;pointer-events:auto}
+main:has(.s15:checked) #c30{--on:1;--tx:2;--ty:2;pointer-events:auto}
+main:has(.s15:checked) #c66{--on:1;--tx:4;--ty:2;pointer-events:auto}
+main:has(.s15:checked) #c89{--on:1;--tx:5;--ty:2;pointer-events:auto}
+main:has(.s15:checked) #c23{--on:1;--tx:6;--ty:2;pointer-events:auto}
+main:has(.s15:checked) #c11{--on:1;--tx:7;--ty:2;pointer-events:auto}
+main:has(.s15:checked) #c8{--on:1;--tx:1;--ty:3;pointer-events:auto}
+main:has(.s15:checked) #c80{--on:1;--tx:2;--ty:3;pointer-events:auto}
+main:has(.s15:checked) #c44{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.s15:checked) #c53{--on:1;--tx:5;--ty:3;pointer-events:auto}
+main:has(.s15:checked) #c85{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.s15:checked) #c81{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.k41.s15:checked) #c91{--on:1;--tx:-1;--ty:2;pointer-events:auto}
+main:has(.k76.s15:checked) #c91{--on:1;--tx:0;--ty:2;pointer-events:auto}
+main:has(.k34.s15:checked) #c91{--on:1;--tx:1;--ty:2;pointer-events:auto}
+main:has(.k30.s15:checked) #c91{--on:1;--tx:2;--ty:2;pointer-events:auto}
+main:has(.k66.s15:checked) #c91{--on:1;--tx:4;--ty:2;pointer-events:auto}
+main:has(.k89.s15:checked) #c91{--on:1;--tx:5;--ty:2;pointer-events:auto}
+main:has(.k23.s15:checked) #c91{--on:1;--tx:6;--ty:2;pointer-events:auto}
+main:has(.k11.s15:checked) #c91{--on:1;--tx:7;--ty:2;pointer-events:auto}
+main:has(.k8.s15:checked) #c91{--on:1;--tx:1;--ty:3;pointer-events:auto}
+main:has(.k80.s15:checked) #c91{--on:1;--tx:2;--ty:3;pointer-events:auto}
+main:has(.k44.s15:checked) #c91{--on:1;--tx:4;--ty:3;pointer-events:auto}
+main:has(.k53.s15:checked) #c91{--on:1;--tx:5;--ty:3;pointer-events:auto}
+main:has(.k85.s15:checked) #c91{--on:1;--tx:2;--ty:4;pointer-events:auto}
+main:has(.k81.s15:checked) #c91{--on:1;--tx:4;--ty:4;pointer-events:auto}
+main:has(.k0:checked) #c0{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k1:checked) #c1{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k2:checked) #c2{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k3:checked) #c3{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k4:checked) #c4{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k5:checked) #c5{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k6:checked) #c6{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k7:checked) #c7{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k8:checked) #c8{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k9:checked) #c9{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k10:checked) #c10{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k11:checked) #c11{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k12:checked) #c12{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k13:checked) #c13{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k14:checked) #c14{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k15:checked) #c15{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k16:checked) #c16{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k17:checked) #c17{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k18:checked) #c18{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k19:checked) #c19{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k20:checked) #c20{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k21:checked) #c21{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k22:checked) #c22{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k23:checked) #c23{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k24:checked) #c24{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k25:checked) #c25{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k26:checked) #c26{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k27:checked) #c27{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k28:checked) #c28{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k29:checked) #c29{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k30:checked) #c30{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k31:checked) #c31{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k32:checked) #c32{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k33:checked) #c33{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k34:checked) #c34{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k35:checked) #c35{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k36:checked) #c36{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k37:checked) #c37{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k38:checked) #c38{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k39:checked) #c39{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k40:checked) #c40{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k41:checked) #c41{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k42:checked) #c42{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k43:checked) #c43{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k44:checked) #c44{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k45:checked) #c45{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k46:checked) #c46{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k47:checked) #c47{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k48:checked) #c48{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k49:checked) #c49{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k50:checked) #c50{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k51:checked) #c51{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k52:checked) #c52{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k53:checked) #c53{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k54:checked) #c54{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k55:checked) #c55{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k56:checked) #c56{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k57:checked) #c57{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k58:checked) #c58{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k59:checked) #c59{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k60:checked) #c60{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k61:checked) #c61{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k62:checked) #c62{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k63:checked) #c63{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k64:checked) #c64{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k65:checked) #c65{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k66:checked) #c66{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k67:checked) #c67{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k68:checked) #c68{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k69:checked) #c69{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k70:checked) #c70{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k71:checked) #c71{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k72:checked) #c72{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k73:checked) #c73{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k74:checked) #c74{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k75:checked) #c75{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k76:checked) #c76{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k77:checked) #c77{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k78:checked) #c78{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k79:checked) #c79{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k80:checked) #c80{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k81:checked) #c81{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k82:checked) #c82{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k83:checked) #c83{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k84:checked) #c84{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k85:checked) #c85{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k86:checked) #c86{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k87:checked) #c87{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k88:checked) #c88{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k89:checked) #c89{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k90:checked) #c90{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k91:checked) #c91{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k92:checked) #c92{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k93:checked) #c93{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k94:checked) #c94{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
+main:has(.k95:checked) #c95{--on:1;--tx:var(--ax);--ty:var(--ay);--sel:1;pointer-events:auto;z-index:3}
