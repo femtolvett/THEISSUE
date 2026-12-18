@@ -10,6 +10,10 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
+  /* every link is a button of the empty form #go (formaction = the page): a real link makes Chrome show its address
+     at the bottom left. here the buttons lose their button look */
+  button{appearance:none;border:0;padding:0;margin:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer}
+  .back,.ovall,.open{width:100%;height:100%}
   body{
     background:var(--bg);color:var(--ink);
     font:11px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif;
@@ -67,62 +71,135 @@
     background:#fff;transform:rotate(90deg)}
   .ovi img{position:absolute;top:7px;left:10px;width:81px;height:108px;display:block;
     image-rendering:pixelated;object-fit:fill}
-  .ovi .o0{opacity:calc(1 - clamp(0, var(--vs) / 4, 1))}
-  .ovi .o1{opacity:calc(1 - clamp(0, var(--vs) / 4 - 1, 1))}
-  .ovi .o2{opacity:calc(1 - clamp(0, var(--vs) / 4 - 2, 1))}
-  .ovi .o3{opacity:calc(1 - clamp(0, var(--vs) / 4 - 3, 1))}
+  .ovi img{--sh:var(--vs)}
+  .ovi .o0{opacity:calc(1 - clamp(0, var(--sh) / 4, 1))}
+  .ovi .o1{opacity:calc(1 - clamp(0, var(--sh) / 4 - 1, 1))}
+  .ovi .o2{opacity:calc(1 - clamp(0, var(--sh) / 4 - 2, 1))}
+  .ovi .o3{opacity:calc(1 - clamp(0, var(--sh) / 4 - 3, 1))}
   /* hover a cover: it sharpens through the same layers as when scrolling fast, and back when you leave */
   .ovi:hover{--vs:16;transition:--lag .12s linear, --vs .45s ease-out}
 
-  /* info text, left under the covers and lower right: reads the same scroll speed as the covers (timeline-scope lets it
+  /* arriving from an issue: its cover is sharp until the row is scrolled, then it is like the others for good.
+     --arm turns 1 shortly after loading; from then on --home keeps the position the row stood at,
+     and --moved turns 1 at the first scroll away from it and never goes back (the huge delay holds it) */
+  @property --arm{syntax:'<number>';inherits:true;initial-value:0}
+  @property --home{syntax:'<number>';inherits:true;initial-value:0}
+  @property --moved{syntax:'<number>';inherits:true;initial-value:0}
+  @keyframes arm{from{--arm:0}to{--arm:1}}
+  body.overview{animation:arm .5s step-end both}
+  @property --away{syntax:'<number>';inherits:true;initial-value:0}
+  .ovi:target{--home:var(--pos)}
+  @container style(--arm: 1){.ovi:target{transition:--lag .12s linear, --vs .18s ease-out, --home 0s linear 99999s}}
+  .ovi:target .fr{--away:clamp(0, (max(var(--pos) - var(--home), var(--home) - var(--pos)) - .5) * 1000, 1)}
+  .ovi:target img{--moved:0;transition:--moved .4s ease-out 99999s;--sh:max(var(--vs), 16 * (1 - var(--moved)))}
+  @container style(--away: 1){.ovi:target img{--moved:1;transition:--moved .4s ease-out}}
+
+  /* info text (about), page-filling: reads the same scroll speed as the covers (timeline-scope lets it
      see the scroller's timeline); fades while scrolling, comes back when you stop */
   body.overview{timeline-scope:--ovs}
   .ovinfo{position:fixed;inset:0;z-index:2;pointer-events:none;
+    --foot:34px;inset:23px 23px var(--foot);   /* about: the text fills the whole page inside the 23px margin, down to the bottom row */
+    font-size:min(4.4vw, 4.4vh);               /* older browsers */
+    font-size:calc(var(--k, 0.045) * 1px * sqrt(tan(atan2(100vw - 46px, 1px)) * tan(atan2(100vh - 23px - var(--foot), 1px))));   /* grows with the window's area, so it always just fits */
     animation:ovPos linear both;animation-timeline:--ovs}
-  .ovinfo p{position:absolute;right:16px;margin:0;width:min(340px, 40vw);font-size:12px;line-height:1.5;color:var(--ink);
+  .ovinfo p{margin:0;line-height:1.02;color:var(--ink);
     --lag:var(--pos);
     --vs:max(var(--pos) - var(--lag), var(--lag) - var(--pos));
     transition:--lag .12s linear, --vs .18s ease-out;
     opacity:calc(1 - clamp(0, var(--vs) / 3, 1))}
-  .ovinfo p:first-child{left:23px;right:auto;top:67vh}   /* left: starts where the first cover starts (23px in, as on the homepage) */
-  .ovinfo p:last-child{right:23px;top:67vh}              /* right: the same 23px from the right edge, same height */
+
+  /* about: the biggest size that still fits, per window shape (width / height); other shapes use the safe size above */
+  @media (min-aspect-ratio:130/100) and (max-aspect-ratio:140/100){.ovinfo{--k:0.046}}
+  @media (min-aspect-ratio:140/100) and (max-aspect-ratio:145/100){.ovinfo{--k:0.0465}}
+  @media (min-aspect-ratio:145/100) and (max-aspect-ratio:150/100){.ovinfo{--k:0.0469}}
+  @media (min-aspect-ratio:150/100) and (max-aspect-ratio:155/100){.ovinfo{--k:0.0471}}
+  @media (min-aspect-ratio:155/100) and (max-aspect-ratio:160/100){.ovinfo{--k:0.0469}}
+  @media (min-aspect-ratio:160/100) and (max-aspect-ratio:165/100){.ovinfo{--k:0.0462}}
+  @media (min-aspect-ratio:165/100) and (max-aspect-ratio:180/100){.ovinfo{--k:0.0457}}
+  @media (min-aspect-ratio:180/100) and (max-aspect-ratio:185/100){.ovinfo{--k:0.0462}}
+  @media (min-aspect-ratio:185/100) and (max-aspect-ratio:200/100){.ovinfo{--k:0.0461}}
+  @media (min-aspect-ratio:200/100) and (max-aspect-ratio:205/100){.ovinfo{--k:0.0467}}
+  @media (min-aspect-ratio:205/100) and (max-aspect-ratio:210/100){.ovinfo{--k:0.0466}}
+  @media (min-aspect-ratio:210/100) and (max-aspect-ratio:215/100){.ovinfo{--k:0.046}}
+  @media (min-aspect-ratio:215/100) and (max-aspect-ratio:230/100){.ovinfo{--k:0.0459}}
 
   /* "original archive" bottom right, always visible: link to Playboy's own archive of the issues */
-  .origsw{position:fixed;right:23px;bottom:16px;z-index:3;font-size:12px;line-height:1.5;color:var(--ink);text-decoration:none}
+  .origsw{position:fixed;right:23px;bottom:5px;z-index:3;font-size:10px;line-height:13px;color:var(--ink);text-decoration:none}
   .origsw .ot{opacity:0;transition:opacity .2s}   /* the real text: hidden until hover (still read by screen readers) */
-  .origsw .op{position:absolute;left:0;top:0;width:80px;height:18px;transition:opacity .2s}   /* pixelated picture of the same words, 2px blocks */
+  .origsw .op{position:absolute;left:0;top:0;width:68px;height:14px;transition:opacity .2s}   /* pixelated picture of the same words, 2px blocks */
   .origsw:hover .ot,.origsw:focus-visible .ot{opacity:1}
   .origsw:hover .op,.origsw:focus-visible .op{opacity:0}   /* on hover the words get clear */
 
-  /* categories in a row bottom left: click one -> only its covers; click it again -> all covers */
+  /* #cat-start is chosen when the page opens: it shows all covers, or the about text if the address ends in #about (from the homepage) */
+  /* row bottom left: index, the categories, about. click one -> only its covers; click it again (or index) -> all covers */
   .cats input{position:fixed;opacity:0;pointer-events:none;width:0;height:0}
-  .cats{position:fixed;left:23px;bottom:16px;z-index:3;display:flex;gap:38px}   /* bottom line, level with "original archive" */
-  .cat{position:relative;font-size:12px;line-height:1.5;color:var(--ink)}
-  .cat label{cursor:pointer}
+  .cats{position:fixed;left:23px;bottom:5px;z-index:3;display:flex;gap:38px}   /* bottom line, level with "original archive"; same size and height as the homepage text (.endtxt) */
+  .cat{position:relative;font-size:10px;line-height:13px;color:var(--ink)}
+  .cat::after{content:attr(data-t);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:700}   /* keeps room for the bold word, so nothing moves */
+  .cat label{cursor:pointer;line-height:0}   /* 0: bold and regular words keep the same line */
   .cat .cunpick{display:none}
-  body:has(#cat-oninsta:checked) .c-oninsta .cpick,body:has(#cat-noinsta:checked) .c-noinsta .cpick,
-  body:has(#cat-private:checked) .c-private .cpick,body:has(#cat-dead:checked) .c-dead .cpick{display:none}
-  body:has(#cat-oninsta:checked) .c-oninsta .cunpick,body:has(#cat-noinsta:checked) .c-noinsta .cunpick,
-  body:has(#cat-private:checked) .c-private .cunpick,body:has(#cat-dead:checked) .c-dead .cunpick{display:inline}
-  body:has(.cats input:not(#cat-all):checked) .cat .cpick{opacity:.3}   /* the others dim while one is chosen */
-  .cat label:hover{opacity:1!important}
+  body:has(#cat-oninsta:checked) .c-oninsta .cpick,
+  body:has(#cat-noinsta:checked) .c-noinsta .cpick,
+  body:has(#cat-private:checked) .c-private .cpick,
+  body:has(#cat-dead:checked) .c-dead .cpick,
+  body:has(#cat-oncover:checked) .c-oncover .cpick,
+  body:is(:has(#cat-about:checked),:has(#cat-start:checked):has(#about:target)) .c-about .cpick{display:none}
+  body:has(#cat-oninsta:checked) .c-oninsta .cunpick,
+  body:has(#cat-noinsta:checked) .c-noinsta .cunpick,
+  body:has(#cat-private:checked) .c-private .cunpick,
+  body:has(#cat-dead:checked) .c-dead .cunpick,
+  body:has(#cat-oncover:checked) .c-oncover .cunpick,
+  body:is(:has(#cat-about:checked),:has(#cat-start:checked):has(#about:target)) .c-about .cunpick{display:inline}
+  @media (min-width:1000px){.c-about{position:fixed;left:50%;bottom:5px;transform:translateX(-50%);text-align:center}}   /* about: centre of the page; on narrow windows it stays in the row, there is no room */
+  /* hover or chosen: bold like the homepage text */
+  .cat label:hover,body:is(:has(#cat-all:checked),:has(#cat-start:checked):not(:has(#about:target))) .c-all label,.cat .cunpick{font-weight:700;color:#000}
+  /* the two texts and the copyright show only in "about" */
+  .ovinfo{visibility:hidden}
+  body:is(:has(#cat-about:checked),:has(#cat-start:checked):has(#about:target)) .ovinfo{visibility:visible}
+  body:is(:has(#cat-about:checked),:has(#cat-start:checked):has(#about:target)) .ovi{display:none}   /* about: only the text, no covers */
+  .ovinfo .copy{display:block}
+  /* the about text is censored with pixels, like "original archive"; hover (or tap) the text and it gets clear.
+     block size about 1/6 of the letters; --pxm = finer blocks on the way between the two */
+  .pxf{position:absolute}
+  .ovinfo{--px:url(#px9);--pxm:url(#px5)}
+  @media (max-width:1100px){.ovinfo{--px:url(#px7);--pxm:url(#px3)}}
+  @media (max-width:680px){.ovinfo{--px:url(#px5);--pxm:url(#px3)}}
+  @media (min-width:1800px){.ovinfo{--px:url(#px11);--pxm:url(#px5)}}
+  @media (min-width:2300px){.ovinfo{--px:url(#px15);--pxm:url(#px7)}}
+  .ovinfo p{pointer-events:auto;cursor:default;filter:var(--px);animation:censor .2s step-end}
+  .ovinfo:hover p{filter:none;animation:uncensor .2s step-end}
+  @keyframes censor{from{filter:var(--pxm)}to{filter:var(--px)}}
+  @keyframes uncensor{from{filter:var(--pxm)}to{filter:none}}
+  @media (max-width:680px){.cats{gap:min(12px, 2vw)}.origsw{bottom:22px}.ovinfo{--foot:55px}}   /* narrow windows: "original archive" one line higher */
   /* a category is chosen: the white around the covers leads back to all of them (cursor: index) */
   .ovw{position:relative;min-height:100%;box-sizing:border-box}   /* fills the window even with few covers */
-  .ovi{position:relative;z-index:1}
+  .ovi{position:relative;z-index:1;scroll-margin-top:calc(50vw - 40.5px)}   /* coming from an issue (overview.html#2012-05_may): the row stands with that cover in the middle */
   .ovall{display:block;position:absolute;inset:0;z-index:0;   /* the white: back to the homepage (no landing), x cursor as on the cover pages */
     cursor:url(images/cursor/close-black.png) 12 12,pointer;cursor:image-set(url(images/cursor/close-black.png) 1x,url(images/cursor/close-black@2x.png) 2x) 12 12,pointer}   /* black x: the white one vanishes on white */
   body:has(#cat-oninsta:checked) .ovi:not(.oninsta),body:has(#cat-noinsta:checked) .ovi:not(.noinsta),
-  body:has(#cat-private:checked) .ovi:not(.private),body:has(#cat-dead:checked) .ovi:not(.dead){display:none}
+  body:has(#cat-private:checked) .ovi:not(.private),body:has(#cat-dead:checked) .ovi:not(.dead),
+  body:has(#cat-oncover:checked) .ovi:not(.oncover){display:none}
 
   /* homepage: the PLAYBOY lettering, window-wide across the middle, over everything; clicks go through it */
-  .logo{position:fixed;--lw:calc(100vw - 2 * var(--m, 0px));left:var(--m, 0px);top:calc(50vh - var(--lw) * 233 / 1485 / 2);width:var(--lw);height:calc(var(--lw) * 233 / 1485);   /* the black runs exactly from the covers' left edge to their right edge, centred in height */
-    z-index:1000;pointer-events:none;background:url(images/playboy_text_clear.png) 0 0/100% 100% no-repeat}   /* sharp from the start, no pixels */
+  /* the picture is 1512 x 272 with a small empty border; the letters in it are 1485 x 233, starting at 12 / 23.
+     the letters run exactly from the covers' left edge to their right edge, centred in height, in their own proportions */
+  .logo{position:fixed;--lw:calc(100vw - 2 * var(--m, 0px));--s:calc(var(--lw) / 1485);   /* --s = one pixel of the picture */
+    left:var(--m, 0px);top:calc(50vh - var(--s) * 233 / 2);width:var(--lw);height:calc(var(--s) * 233);
+    z-index:1000;pointer-events:none;background:url(images/PLAYBOY_text_black.png) calc(var(--s) * -12) calc(var(--s) * -23)/calc(var(--s) * 1512) auto no-repeat}
   body:has(.st:checked) .logo{display:none}     /* a cover is clicked: the lettering goes at once */
 
   /* the text in the strip under the covers */
   .endtxt{position:fixed;right:var(--m, 5px);bottom:5px;margin:0;transition:opacity .3s;   /* one line under the covers, lined up with their right edge, 5px from the bottom */
     font:700 10px/13px "Helvetica Neue",Helvetica,Arial,sans-serif;color:#000;white-space:nowrap}   /* sharp text, no pixelation */
   main:has(.st:checked) .endtxt{opacity:0}
+  /* homepage: index (left) and about (centre) on the same line as the text, bold on hover like in the index */
+  .hn{position:fixed;bottom:5px;z-index:3;font-size:10px;line-height:13px;color:#000;white-space:nowrap;transition:opacity .3s}
+  .hn-index{left:var(--m, 23px)}
+  .hn-about{left:50%;transform:translateX(-50%)}
+  .hn:hover,.hn:focus-visible{font-weight:700}
+  main:has(.st:checked) .hn{opacity:0;pointer-events:none}   /* symbol view: only the symbol */
+  @media (max-width:880px){.hn-about{left:calc(var(--m, 23px) + 42px);transform:none}}   /* no room in the centre beside the text */
+  @media (max-width:520px){.hn{bottom:auto;top:5px}}                                     /* phone: in the white on top */
 
   /* ---------- SYMBOLS ---------- */
   /* click a cover: covers glide into a 7x7 block centred in the window
@@ -210,7 +287,7 @@
     --ph:min(calc(100vh - var(--edge) * 2), calc((100vw - 280px - (var(--pn) - 1) * var(--pg)) / var(--pn) / var(--pr)));
     --cover-w:calc(var(--ph) * var(--pr) * var(--pn) + (var(--pn) - 1) * var(--pg))}
   .stack-page .pair{display:flex;gap:var(--pg);justify-content:center;align-items:center;min-height:calc(100vh - var(--edge) * 2);pointer-events:none}
-  .stack-page .pair > a{pointer-events:auto}   /* the gap between them stays "index", like the rest of the white */
+  .stack-page .pair > .home{pointer-events:auto}   /* the gap between them stays "index", like the rest of the white */
   .stack-page .pair img{height:var(--ph);max-width:none}
 
   /* previous / next cover: small pixelated covers fixed beside the big one */
@@ -255,22 +332,12 @@
   .stack-page > *{pointer-events:auto}
   /* cover page: white = index (overview), big cover = close (back to the homepage),
      side buttons = previous / next. The cursor is a small word saying where a click goes */
-  .stack-page a.home{display:block}
+  .stack-page .home{display:block}
   .cover-page .back{cursor:url(images/cursor/index.png) 18 11,pointer;cursor:image-set(url(images/cursor/index.png) 1x,url(images/cursor/index@2x.png) 2x) 18 11,pointer}
-  .cover-page .home,.cover-page .spot{cursor:url(images/cursor/close.png) 12 12,pointer;cursor:image-set(url(images/cursor/close.png) 1x,url(images/cursor/close@2x.png) 2x) 12 12,pointer}
+  .cover-page .home{cursor:url(images/cursor/close.png) 12 12,pointer;cursor:image-set(url(images/cursor/close.png) 1x,url(images/cursor/close@2x.png) 2x) 12 12,pointer}
   .cover-page .side.prev{cursor:url(images/cursor/previous.png) 12 12,pointer;cursor:image-set(url(images/cursor/previous.png) 1x,url(images/cursor/previous@2x.png) 2x) 12 12,pointer}
   .cover-page .side.next{cursor:url(images/cursor/next.png) 12 12,pointer;cursor:image-set(url(images/cursor/next.png) 1x,url(images/cursor/next@2x.png) 2x) 12 12,pointer}
   body:has(:target) .grid{opacity:1}
-
-  /* hover areas on an edited cover: the matching text shows to the right of the cover */
-  .hover-wrap{position:relative}
-  .spot{position:absolute}
-  .note{
-    position:absolute;left:calc(100% + 120px);width:240px;
-    font-size:13px;line-height:1.35;color:var(--ink);
-    opacity:0;pointer-events:none;transition:opacity .2s;
-  }
-  .spot:hover + .note{opacity:1}
 
   @media (max-width:700px){
     :root{--edge:8px}
