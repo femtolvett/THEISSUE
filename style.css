@@ -126,8 +126,8 @@
   /* "original archive" bottom right, always visible: link to Playboy's own archive of the issues */
   .origsw{position:fixed;right:23px;bottom:5px;z-index:3;font-size:10px;line-height:13px;color:var(--ink);text-decoration:none}
   .origsw .ot{opacity:0;transition:opacity .2s}   /* the real text: hidden until hover (still read by screen readers) */
-  .origsw .op{position:absolute;left:0;top:0;width:68px;height:14px;transition:opacity .2s}   /* pixelated picture of the same words, 2px blocks */
-  .origsw:hover .ot,.origsw:focus-visible .ot{opacity:1}
+  .origsw .op{position:absolute;right:0;top:0;width:68px;height:14px;transition:opacity .2s}   /* pixelated picture of the same words, 2px blocks */
+  .origsw:hover .ot,.origsw:focus-visible .ot{opacity:1;font-weight:700}   /* clear and bold, like the other words */
   .origsw:hover .op,.origsw:focus-visible .op{opacity:0}   /* on hover the words get clear */
 
   /* #cat-start is chosen when the page opens: it shows all covers, or the about text if the address ends in #about (from the homepage) */
@@ -345,6 +345,7 @@
   @media (prefers-reduced-motion:reduce){
     *:not(.gos),*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}   /* .gos keeps its timing: it picks the random symbol */
   }
+
 
   /* ---------- symbol rules (movegrid2.py) ---------- */
 .item .gos{width:1600%;animation:gosSlide 640ms steps(16) infinite}
